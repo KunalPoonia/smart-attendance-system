@@ -135,6 +135,17 @@ def save_uploaded_file(file, upload_folder, prefix=""):
         logging.error(f"Error saving file: {str(e)}")
         return None
 
+def _escape_csv_field(value):
+    """Neutralize spreadsheet formula injection (CSV injection) in exported cells."""
+    if value is None:
+        return ''
+    text = str(value)
+    stripped = text.lstrip()
+    if text and (text[0] in ('=', '+', '-', '@', '\t', '\r') or (stripped and stripped[0] in ('=', '+', '-', '@'))):
+        return f"'{text}"
+    return text
+
+
 def export_attendance_to_csv(records):
     """Export attendance records to CSV"""
     try:
@@ -155,15 +166,15 @@ def export_attendance_to_csv(records):
             # Write records
             for record in records:
                 writer.writerow([
-                    record.date.strftime('%Y-%m-%d') if record.date else '',
-                    record.student.student_id if record.student else '',
-                    record.student.name if record.student else '',
-                    record.time_in.strftime('%H:%M:%S') if record.time_in else '',
-                    record.status,
-                    record.student.department if record.student else '',
-                    record.student.year if record.student else '',
-                    record.student.section if record.student else '',
-                    getattr(record, 'marked_by', 'System')
+                    _escape_csv_field(record.date.strftime('%Y-%m-%d') if record.date else ''),
+                    _escape_csv_field(record.student.student_id if record.student else ''),
+                    _escape_csv_field(record.student.name if record.student else ''),
+                    _escape_csv_field(record.time_in.strftime('%H:%M:%S') if record.time_in else ''),
+                    _escape_csv_field(record.status),
+                    _escape_csv_field(record.student.department if record.student else ''),
+                    _escape_csv_field(record.student.year if record.student else ''),
+                    _escape_csv_field(record.student.section if record.student else ''),
+                    _escape_csv_field(getattr(record, 'marked_by', 'System'))
                 ])
         
         return filepath
